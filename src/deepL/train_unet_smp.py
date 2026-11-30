@@ -12,10 +12,23 @@ import segmentation_models_pytorch as smp
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from dataset_loader import CarlaLaneDataset
 
+ROI_TOP_RATIO = 0.40  # Descarta el 40% superior (cielo/árboles) -> conserva y=240..600
+
+
+def recortar_y_escalar(imagenes, mascaras, size_hw=(256, 512)):
+    h = imagenes.shape[2]
+    y_start = int(h * ROI_TOP_RATIO)
+    img_roi = imagenes[:, :, y_start:, :]
+    mask_roi = mascaras[:, :, y_start:, :]
+
+    img_out = F.interpolate(img_roi, size=size_hw, mode='bilinear', align_corners=False)
+    mask_out = F.interpolate(mask_roi, size=size_hw, mode='nearest')
+    return img_out, mask_out
+
 
 def train():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"Iniciando entrenamiento U-Net SMP (ResNet-18 + BCE/Dice + Augmentation) en: {device}")
+    print(f"Iniciando entrenamiento U-Net SMP (ResNet-18 + ROI 512x256 + BCE/Dice) en: {device}")
 
     dataset_train_full = CarlaLaneDataset(rgb_dir='dataset/rgb', sem_dir='dataset/semantic', augment=True)
     dataset_val_full = CarlaLaneDataset(rgb_dir='dataset/rgb', sem_dir='dataset/semantic', augment=False)
@@ -58,9 +71,7 @@ def train():
         for imagenes, mascaras in train_loader:
             imagenes = imagenes.to(device)
             mascaras = mascaras.to(device)
-
-            imagenes = F.interpolate(imagenes, size=(288, 384), mode='bilinear', align_corners=False)
-            mascaras = F.interpolate(mascaras, size=(288, 384), mode='nearest')
+            imagenes, mascaras = recortar_y_escalar(imagenes, mascaras, size_hw=(256, 512))
 
             predicciones = model(imagenes)
             loss = 0.5 * bce_loss(predicciones, mascaras) + 0.5 * dice_loss(predicciones, mascaras)
@@ -73,7 +84,6 @@ def train():
 
         scheduler.step()
 
-        # Evaluación en validación al cierre de cada época
         model.eval()
         interseccion_total = 0.0
         union_total = 0.0
@@ -81,9 +91,7 @@ def train():
             for imagenes, mascaras in val_loader:
                 imagenes = imagenes.to(device)
                 mascaras = mascaras.to(device)
-
-                imagenes = F.interpolate(imagenes, size=(288, 384), mode='bilinear', align_corners=False)
-                mascaras = F.interpolate(mascaras, size=(288, 384), mode='nearest')
+                imagenes, mascaras = recortar_y_escalar(imagenes, mascaras, size_hw=(256, 512))
 
                 preds_bin = (torch.sigmoid(model(imagenes)) > 0.5).float()
                 interseccion_total += (preds_bin * mascaras).sum().item()

@@ -71,6 +71,25 @@ def predecir_unet(modelo, img_rgb, size_wh, device):
     return cv2.resize(mask_small, (w_orig, h_orig), interpolation=cv2.INTER_NEAREST)
 
 
+def predecir_unet_smp(modelo, img_rgb, device):
+    h_orig, w_orig = img_rgb.shape[:2]
+    y_start = int(h_orig * 0.40)
+    img_roi = img_rgb[y_start:, :, :]
+
+    img_small = cv2.resize(img_roi, (512, 256))
+    tensor = torch.from_numpy(img_small.transpose((2, 0, 1))).float() / 255.0
+    tensor = tensor.unsqueeze(0).to(device)
+
+    with torch.no_grad(), torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+        salida = modelo(tensor)
+        mask_small = (torch.sigmoid(salida) > 0.5).squeeze().cpu().numpy().astype(np.uint8)
+
+    mask_roi = cv2.resize(mask_small, (w_orig, h_orig - y_start), interpolation=cv2.INTER_NEAREST)
+    mascara_completa = np.zeros((h_orig, w_orig), dtype=np.uint8)
+    mascara_completa[y_start:, :] = mask_roi
+    return mascara_completa
+
+
 def predecir_ufld(modelo_ufld, img_bgr):
     h, w = img_bgr.shape[:2]
     grosor = 20 if w >= 1280 else 10
@@ -187,7 +206,7 @@ def main():
         preds = {
             'Thresholding': predecir_thresholding(img_rgb),
             'U-Net (Casera)': predecir_unet(unet_casera, img_rgb, (400, 300), device),
-            'U-Net SMP\n(ResNet-18)': predecir_unet(unet_smp, img_rgb, (384, 288), device),
+            'U-Net SMP\n(ResNet-18)': predecir_unet_smp(unet_smp, img_rgb, device),
             'UFLD\n(Sin Fine-Tuning)': predecir_ufld(ufld_base, img_bgr),
             'UFLD\n(Fine-Tuned)': predecir_ufld(ufld_ft, img_bgr)
         }

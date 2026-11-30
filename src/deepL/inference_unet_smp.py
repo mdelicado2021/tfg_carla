@@ -72,8 +72,12 @@ def procesar_camara(img_rgb, profundidad_metros, K):
         torch.cuda.synchronize()
     t_inicio = time.perf_counter()
 
-    # --- 1. PROCESAMIENTO RGB (384x288, múltiplos de 32) ---
-    img_rgb_small = cv2.resize(img_rgb, (384, 288))
+    # --- 1. PROCESAMIENTO RGB CON ROI CROP (512x256) ---
+    h_orig, w_orig = img_rgb.shape[:2]
+    y_start = int(h_orig * 0.40)
+    img_roi = img_rgb[y_start:, :, :]
+
+    img_rgb_small = cv2.resize(img_roi, (512, 256))
     img_tensor = torch.from_numpy(img_rgb_small.transpose((2, 0, 1))).float() / 255.0
     img_tensor = img_tensor.unsqueeze(0).to(device)
 
@@ -82,7 +86,9 @@ def procesar_camara(img_rgb, profundidad_metros, K):
         mascara_binaria = torch.sigmoid(salida) > 0.5
         mascara_np_small = mascara_binaria.squeeze().cpu().numpy().astype(np.uint8)
 
-    mascara_np = cv2.resize(mascara_np_small, (800, 600), interpolation=cv2.INTER_NEAREST)
+    mask_roi = cv2.resize(mascara_np_small, (w_orig, h_orig - y_start), interpolation=cv2.INTER_NEAREST)
+    mascara_np = np.zeros((h_orig, w_orig), dtype=np.uint8)
+    mascara_np[y_start:, :] = mask_roi
 
     # --- 2. PROYECCIÓN 3D ---
     v, u = np.where(mascara_np == 1)
