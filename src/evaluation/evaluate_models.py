@@ -23,13 +23,20 @@ from ultrafastLaneDetector import UltrafastLaneDetector, ModelType
 from metrics import extraer_mascara_gt, calcular_metricas
 
 
-def inicializar_ufld(use_gpu):
-    archivo_pesos = os.path.join(DIR_RAIZ, 'saved_models', 'ufld_carla_best.pth')
+def inicializar_ufld(use_gpu, nombre_archivo):
+    archivo_pesos = os.path.join(DIR_RAIZ, 'saved_models', nombre_archivo)
     _torch_load_original = torch.load
 
     def _torch_load_cpu(*args, **kwargs):
         kwargs['map_location'] = 'cpu'
-        return _torch_load_original(*args, **kwargs)
+        ckpt = _torch_load_original(*args, **kwargs)
+        # Eliminar ramas auxiliares de entrenamiento (aux_header) no usadas en inferencia
+        if isinstance(ckpt, dict):
+            if 'model' in ckpt and isinstance(ckpt['model'], dict):
+                ckpt['model'] = {k: v for k, v in ckpt['model'].items() if not k.startswith('aux_header')}
+            else:
+                ckpt = {k: v for k, v in ckpt.items() if not k.startswith('aux_header')}
+        return ckpt
 
     torch.load = _torch_load_cpu
     try:
@@ -66,22 +73,26 @@ def predecir_unet(modelo, img_rgb, size_wh, device):
 
 def predecir_ufld(modelo_ufld, img_bgr):
     h, w = img_bgr.shape[:2]
-    # Grosor proporcional al ancho (estilo evaluación CULane/TuSimple)
     grosor = 20 if w >= 1280 else 10
 
     modelo_ufld.detect_lanes(img_bgr)
     mascara = np.zeros((h, w), dtype=np.uint8)
 
+    escala_x = w / float(modelo_ufld.cfg.img_w)
+    escala_y = h / float(modelo_ufld.cfg.img_h)
+
     for lane in modelo_ufld.lanes_points:
         if len(lane) > 1:
-            pts = np.array(lane, dtype=np.int32).reshape((-1, 1, 2))
+            pts = np.array(
+                [[int(round(x * escala_x)), int(round(y * escala_y))] for x, y in lane],
+                dtype=np.int32
+            ).reshape((-1, 1, 2))
             cv2.polylines(mascara, [pts], isClosed=False, color=1, thickness=grosor)
 
     return mascara
 
 
 def crear_overlay_error(img_bgr, pred_mask, gt_mask, titulo):
-    """Pinta TP en verde, FP en rojo y FN en azul sobre la imagen original."""
     pred = (pred_mask > 0)
     gt = (gt_mask > 0)
 
@@ -91,17 +102,16 @@ def crear_overlay_error(img_bgr, pred_mask, gt_mask, titulo):
 
     capa = np.zeros_like(img_bgr)
     capa[tp] = [0, 255, 0]     # Verde: Acierto
-    capa[fp] = [0, 0, 255]     # Rojo (BGR): Falso positivo
-    capa[fn] = [255, 140, 0]   # Azul (BGR): Carril perdido
+    capa[fp] = [0, 0, 255]     # Rojo: Falso positivo
+    capa[fn] = [255, 140, 0]   # Azul: Carril perdido
 
     mezcla = cv2.addWeighted(img_bgr, 0.75, capa, 0.65, 0)
-    cv2.rectangle(mezcla, (0, 0), (420, 38), (20, 20, 20), -1)
+    cv2.rectangle(mezcla, (0, 0), (440, 38), (20, 20, 20), -1)
     cv2.putText(mezcla, titulo, (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
     return mezcla
 
 
 def guardar_mosaico_visual(nombre_img, img_bgr, gt_mask, preds_dict, dir_visual):
-    """Genera un panel vertical apilando el Ground Truth y cada modelo."""
     panel_gt = img_bgr.copy()
     capa_gt = np.zeros_like(img_bgr)
     capa_gt[gt_mask > 0] = [0, 255, 0]
@@ -116,14 +126,13 @@ def guardar_mosaico_visual(nombre_img, img_bgr, gt_mask, preds_dict, dir_visual)
         paneles.append(crear_overlay_error(img_bgr, pred_mask, gt_mask, titulo))
 
     mosaico = np.vstack(paneles)
-    # Reducir ancho a 900 px para que los PNG sean ligeros y fáciles de abrir
     escala = 900.0 / mosaico.shape[1]
     mosaico_small = cv2.resize(mosaico, (900, int(mosaico.shape[0] * escala)))
     cv2.imwrite(os.path.join(dir_visual, f"debug_{nombre_img}"), mosaico_small)
 
 
 def main():
-    carpeta_dataset = sys.argv[1] if len(sys.argv) > 1 else 'eval_dataset_ufld_native'
+    carpeta_dataset = sys.argv[1] if len(sys.argv) > 1 else 'eval_dataset_town04_clear'
     ruta_dataset = os.path.join(DIR_RAIZ, carpeta_dataset)
     dir_rgb = os.path.join(ruta_dataset, 'rgb')
     dir_sem = os.path.join(ruta_dataset, 'semantic')
@@ -157,13 +166,15 @@ def main():
     )
     unet_smp.eval()
 
-    modelo_ufld = inicializar_ufld(use_gpu=use_gpu)
+    ufld_base = inicializar_ufld(use_gpu, 'ufld_carla_best.pth')
+    ufld_ft = inicializar_ufld(use_gpu, 'ufld_carla_finetuned.pth')
 
     acumulado = {
         'Thresholding': [],
         'U-Net (Casera)': [],
         'U-Net SMP\n(ResNet-18)': [],
-        'UFLD\n(Sin Fine-Tuning)': []
+        'UFLD\n(Sin Fine-Tuning)': [],
+        'UFLD\n(Fine-Tuned)': []
     }
 
     print(f"Procesando {len(imagenes)} fotogramas...")
@@ -177,13 +188,13 @@ def main():
             'Thresholding': predecir_thresholding(img_rgb),
             'U-Net (Casera)': predecir_unet(unet_casera, img_rgb, (400, 300), device),
             'U-Net SMP\n(ResNet-18)': predecir_unet(unet_smp, img_rgb, (384, 288), device),
-            'UFLD\n(Sin Fine-Tuning)': predecir_ufld(modelo_ufld, img_bgr)
+            'UFLD\n(Sin Fine-Tuning)': predecir_ufld(ufld_base, img_bgr),
+            'UFLD\n(Fine-Tuned)': predecir_ufld(ufld_ft, img_bgr)
         }
 
         for nombre_modelo, mask_pred in preds.items():
             acumulado[nombre_modelo].append(calcular_metricas(mask_pred, gt))
 
-        # Guardar verificación visual cada 30 fotogramas
         if idx == 1 or idx % 30 == 0:
             guardar_mosaico_visual(nombre, img_bgr, gt, preds, dir_visual)
 
@@ -218,7 +229,7 @@ def main():
     x = np.arange(len(nombres))
     ancho = 0.35
 
-    plt.figure(figsize=(11, 6))
+    plt.figure(figsize=(12.5, 6))
     b1 = plt.bar(x - ancho/2, ious, ancho, label='IoU', color='#24305e')
     b2 = plt.bar(x + ancho/2, f1s, ancho, label='F1-Score (Dice)', color='#2a9d8f')
 
@@ -226,10 +237,10 @@ def main():
         for bar in bars:
             yval = bar.get_height()
             plt.text(bar.get_x() + bar.get_width()/2, yval + 0.015,
-                     f'{yval:.3f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
+                     f'{yval:.3f}', ha='center', va='bottom', fontsize=9.5, fontweight='bold')
 
     plt.ylim(0, 1.12)
-    plt.xticks(x, nombres, fontsize=11)
+    plt.xticks(x, nombres, fontsize=10.5)
     plt.title(f'Calidad de Segmentación de Carriles ({etiqueta_escenario})', fontsize=13, pad=15)
     plt.ylabel('Puntuación (0.0 - 1.0)', fontsize=12)
     plt.legend(fontsize=11)

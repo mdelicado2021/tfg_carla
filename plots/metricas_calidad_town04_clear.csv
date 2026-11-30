@@ -2,4 +2,5 @@ Modelo,IoU,F1-Score,Precision,Recall
 Thresholding,0.6138,0.7451,0.9995,0.6139
 U-Net (Casera),0.3643,0.4993,0.8953,0.3800
 U-Net SMP (ResNet-18),0.4317,0.5872,0.7687,0.4875
-UFLD (Sin Fine-Tuning),0.0043,0.0085,0.0073,0.0117
+UFLD (Sin Fine-Tuning),0.0000,0.0000,0.0000,0.0000
+UFLD (Fine-Tuned),0.0678,0.1195,0.1376,0.1199

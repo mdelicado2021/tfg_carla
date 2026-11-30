@@ -5,6 +5,7 @@ import numpy as np
 import cv2
 import time
 import os
+os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 import sys
 import shutil
 from huggingface_hub import hf_hub_download
@@ -28,39 +29,31 @@ historial_tiempos = []
 
 def inicializar_modelo_ufld():
     ruta_modelos = os.path.join(DIRECTORIO_RAIZ, 'saved_models')
-    if not os.path.exists(ruta_modelos):
-        os.makedirs(ruta_modelos)
-        
-    archivo_pesos = os.path.join(ruta_modelos, 'ufld_carla_best.pth')
-    
-    if not os.path.exists(archivo_pesos):
-        print("Descargando pesos SOTA desde Hugging Face...")
-        archivo_descargado = hf_hub_download(repo_id="jkdxbns/autonomous-driving-carla", filename="ufld_carla_best.pth")
-        
-        # Extracción del archivo físico desde la caché de Hugging Face
-        shutil.copyfile(archivo_descargado, archivo_pesos)
-    else:
-        print("Pesos UFLD encontrados en saved_models.")
+    archivo_pesos = os.path.join(ruta_modelos, 'ufld_carla_finetuned.pth')
 
     device = "GPU" if USE_GPU else "CPU"
-    print(f"Cargando modelo neuronal UFLD en {device}...")
+    print(f"Cargando modelo neuronal UFLD (Fine-Tuned) en {device}...")
 
-    # Interceptamos torch.load temporalmente para leer el archivo en RAM (CPU)
-    # y evitar el pico de VRAM sin modificar el repositorio externo
     _torch_load_original = torch.load
     def _torch_load_cpu(*args, **kwargs):
         kwargs['map_location'] = 'cpu'
-        return _torch_load_original(*args, **kwargs)
+        ckpt = _torch_load_original(*args, **kwargs)
+        if isinstance(ckpt, dict) and 'model_state_dict' in ckpt:
+            ckpt['model_state_dict'] = {
+                k: v for k, v in ckpt['model_state_dict'].items()
+                if not k.startswith('aux_header')
+            }
+        return ckpt
 
     torch.load = _torch_load_cpu
     try:
         modelo = UltrafastLaneDetector(
-            archivo_pesos, 
-            ModelType.TUSIMPLE, 
+            archivo_pesos,
+            ModelType.TUSIMPLE,
             use_gpu=USE_GPU
         )
     finally:
-        torch.load = _torch_load_original  # Restauramos el comportamiento normal
+        torch.load = _torch_load_original
 
     return modelo
 
@@ -92,6 +85,7 @@ def procesar_camara_ufld(imagen, superficie_pygame, modelo):
 
 def main():
     modelo_ufld = inicializar_modelo_ufld()
+    modelo_ufld.detect_lanes(np.zeros((600, 800, 3), dtype=np.uint8))
 
     pygame.init()
     pantalla = pygame.display.set_mode((800, 288)) 
@@ -130,11 +124,11 @@ def main():
         vehiculo.set_autopilot(True, traffic_manager.get_port())
         
         bp_camara = blueprint_library.find('sensor.camera.rgb')
-        bp_camara.set_attribute('image_size_x', '1640')
-        bp_camara.set_attribute('image_size_y', '590')
-        bp_camara.set_attribute('fov', '150')
-        
-        transform_frontal = carla.Transform(carla.Location(x=1.5, z=2.4))
+        bp_camara.set_attribute('image_size_x', '800')
+        bp_camara.set_attribute('image_size_y', '600')
+        bp_camara.set_attribute('fov', '90')
+
+        transform_frontal = carla.Transform(carla.Location(x=2.0, z=1.5), carla.Rotation(pitch=-15))
         camara_frontal = world.spawn_actor(bp_camara, transform_frontal, attach_to=vehiculo)
         
         camara_frontal.listen(lambda image: procesar_camara_ufld(image, pantalla, modelo_ufld))
