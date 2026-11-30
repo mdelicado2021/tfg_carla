@@ -9,7 +9,6 @@ import numpy as np
 import matplotlib.pyplot as plt
 import segmentation_models_pytorch as smp
 
-# Rutas absolutas del repositorio
 DIR_RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DIR_DEEPL = os.path.join(DIR_RAIZ, 'src', 'deepL')
 DIR_UFLD_SRC = os.path.join(DIR_RAIZ, 'src', 'external', 'autonomous-driving-carla', 'src')
@@ -53,6 +52,7 @@ def predecir_thresholding(img_rgb):
 
 
 def predecir_unet(modelo, img_rgb, size_wh, device):
+    h_orig, w_orig = img_rgb.shape[:2]
     img_small = cv2.resize(img_rgb, size_wh)
     tensor = torch.from_numpy(img_small.transpose((2, 0, 1))).float() / 255.0
     tensor = tensor.unsqueeze(0).to(device)
@@ -61,24 +61,69 @@ def predecir_unet(modelo, img_rgb, size_wh, device):
         salida = modelo(tensor)
         mask_small = (torch.sigmoid(salida) > 0.5).squeeze().cpu().numpy().astype(np.uint8)
 
-    return cv2.resize(mask_small, (800, 600), interpolation=cv2.INTER_NEAREST)
+    return cv2.resize(mask_small, (w_orig, h_orig), interpolation=cv2.INTER_NEAREST)
 
 
-def predecir_ufld(modelo_ufld, img_bgr, grosor_linea=8):
-    """Ejecuta UFLD y rasteriza los puntos de carril en una máscara binaria 800x600."""
+def predecir_ufld(modelo_ufld, img_bgr):
+    h, w = img_bgr.shape[:2]
+    # Grosor proporcional al ancho (estilo evaluación CULane/TuSimple)
+    grosor = 20 if w >= 1280 else 10
+
     modelo_ufld.detect_lanes(img_bgr)
-    mascara = np.zeros((img_bgr.shape[0], img_bgr.shape[1]), dtype=np.uint8)
+    mascara = np.zeros((h, w), dtype=np.uint8)
 
     for lane in modelo_ufld.lanes_points:
         if len(lane) > 1:
             pts = np.array(lane, dtype=np.int32).reshape((-1, 1, 2))
-            cv2.polylines(mascara, [pts], isClosed=False, color=1, thickness=grosor_linea)
+            cv2.polylines(mascara, [pts], isClosed=False, color=1, thickness=grosor)
 
     return mascara
 
 
+def crear_overlay_error(img_bgr, pred_mask, gt_mask, titulo):
+    """Pinta TP en verde, FP en rojo y FN en azul sobre la imagen original."""
+    pred = (pred_mask > 0)
+    gt = (gt_mask > 0)
+
+    tp = np.logical_and(pred, gt)
+    fp = np.logical_and(pred, np.logical_not(gt))
+    fn = np.logical_and(np.logical_not(pred), gt)
+
+    capa = np.zeros_like(img_bgr)
+    capa[tp] = [0, 255, 0]     # Verde: Acierto
+    capa[fp] = [0, 0, 255]     # Rojo (BGR): Falso positivo
+    capa[fn] = [255, 140, 0]   # Azul (BGR): Carril perdido
+
+    mezcla = cv2.addWeighted(img_bgr, 0.75, capa, 0.65, 0)
+    cv2.rectangle(mezcla, (0, 0), (420, 38), (20, 20, 20), -1)
+    cv2.putText(mezcla, titulo, (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (255, 255, 255), 2)
+    return mezcla
+
+
+def guardar_mosaico_visual(nombre_img, img_bgr, gt_mask, preds_dict, dir_visual):
+    """Genera un panel vertical apilando el Ground Truth y cada modelo."""
+    panel_gt = img_bgr.copy()
+    capa_gt = np.zeros_like(img_bgr)
+    capa_gt[gt_mask > 0] = [0, 255, 0]
+    panel_gt = cv2.addWeighted(panel_gt, 0.75, capa_gt, 0.65, 0)
+    cv2.rectangle(panel_gt, (0, 0), (580, 38), (20, 20, 20), -1)
+    cv2.putText(panel_gt, "Ground Truth (CARLA) | Verde=TP Rojo=FP Azul=FN",
+                (10, 27), cv2.FONT_HERSHEY_SIMPLEX, 0.65, (255, 255, 255), 2)
+
+    paneles = [panel_gt]
+    for nombre_modelo, pred_mask in preds_dict.items():
+        titulo = nombre_modelo.replace('\n', ' ')
+        paneles.append(crear_overlay_error(img_bgr, pred_mask, gt_mask, titulo))
+
+    mosaico = np.vstack(paneles)
+    # Reducir ancho a 900 px para que los PNG sean ligeros y fáciles de abrir
+    escala = 900.0 / mosaico.shape[1]
+    mosaico_small = cv2.resize(mosaico, (900, int(mosaico.shape[0] * escala)))
+    cv2.imwrite(os.path.join(dir_visual, f"debug_{nombre_img}"), mosaico_small)
+
+
 def main():
-    carpeta_dataset = sys.argv[1] if len(sys.argv) > 1 else 'eval_dataset_town04_clear'
+    carpeta_dataset = sys.argv[1] if len(sys.argv) > 1 else 'eval_dataset_ufld_native'
     ruta_dataset = os.path.join(DIR_RAIZ, carpeta_dataset)
     dir_rgb = os.path.join(ruta_dataset, 'rgb')
     dir_sem = os.path.join(ruta_dataset, 'semantic')
@@ -88,7 +133,9 @@ def main():
         return
 
     etiqueta_escenario = carpeta_dataset.replace('eval_dataset_', '').replace('eval_dataset', 'default')
+    dir_visual = os.path.join(DIR_PLOTS, f'visual_{etiqueta_escenario}')
     os.makedirs(DIR_PLOTS, exist_ok=True)
+    os.makedirs(dir_visual, exist_ok=True)
 
     use_gpu = torch.cuda.is_available()
     device = torch.device('cuda' if use_gpu else 'cpu')
@@ -96,7 +143,6 @@ def main():
 
     imagenes = sorted(os.listdir(dir_rgb))
 
-    # 1. Cargar U-Net Casera
     unet_casera = UNet(n_channels=3, n_classes=1).to(device)
     unet_casera.load_state_dict(
         torch.load(os.path.join(DIR_RAIZ, 'saved_models', 'unet_carla_carriles.pth'),
@@ -104,7 +150,6 @@ def main():
     )
     unet_casera.eval()
 
-    # 2. Cargar U-Net SMP (ResNet-18)
     unet_smp = smp.Unet(encoder_name="resnet18", encoder_weights=None, in_channels=3, classes=1).to(device)
     unet_smp.load_state_dict(
         torch.load(os.path.join(DIR_RAIZ, 'saved_models', 'unet_smp_resnet18.pth'),
@@ -112,7 +157,6 @@ def main():
     )
     unet_smp.eval()
 
-    # 3. Cargar UFLD (Pesos base)
     modelo_ufld = inicializar_ufld(use_gpu=use_gpu)
 
     acumulado = {
@@ -129,15 +173,23 @@ def main():
         img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
         gt = extraer_mascara_gt(img_sem_bgr)
 
-        acumulado['Thresholding'].append(calcular_metricas(predecir_thresholding(img_rgb), gt))
-        acumulado['U-Net (Casera)'].append(calcular_metricas(predecir_unet(unet_casera, img_rgb, (400, 300), device), gt))
-        acumulado['U-Net SMP\n(ResNet-18)'].append(calcular_metricas(predecir_unet(unet_smp, img_rgb, (384, 288), device), gt))
-        acumulado['UFLD\n(Sin Fine-Tuning)'].append(calcular_metricas(predecir_ufld(modelo_ufld, img_bgr), gt))
+        preds = {
+            'Thresholding': predecir_thresholding(img_rgb),
+            'U-Net (Casera)': predecir_unet(unet_casera, img_rgb, (400, 300), device),
+            'U-Net SMP\n(ResNet-18)': predecir_unet(unet_smp, img_rgb, (384, 288), device),
+            'UFLD\n(Sin Fine-Tuning)': predecir_ufld(modelo_ufld, img_bgr)
+        }
+
+        for nombre_modelo, mask_pred in preds.items():
+            acumulado[nombre_modelo].append(calcular_metricas(mask_pred, gt))
+
+        # Guardar verificación visual cada 30 fotogramas
+        if idx == 1 or idx % 30 == 0:
+            guardar_mosaico_visual(nombre, img_bgr, gt, preds, dir_visual)
 
         if idx % 30 == 0 or idx == len(imagenes):
             print(f"  Evaluadas {idx}/{len(imagenes)} imágenes")
 
-    # Calcular medias e imprimir tabla
     resumen = {}
     print(f"\n================ RESULTADOS DE CALIDAD ({etiqueta_escenario.upper()}) ================")
     print(f"{'Modelo':<25} | {'IoU':>7} | {'F1-Score':>8} | {'Precision':>9} | {'Recall':>7}")
@@ -159,7 +211,6 @@ def main():
             print(f"{nombre_limpio:<25} | {m_iou:7.4f} | {m_f1:8.4f} | {m_prec:9.4f} | {m_rec:7.4f}")
             writer.writerow([nombre_limpio, f"{m_iou:.4f}", f"{m_f1:.4f}", f"{m_prec:.4f}", f"{m_rec:.4f}"])
 
-    # Gráfica comparativa IoU vs F1-Score
     nombres = list(resumen.keys())
     ious = [resumen[n][0] for n in nombres]
     f1s = [resumen[n][1] for n in nombres]
@@ -187,9 +238,10 @@ def main():
 
     ruta_pdf = os.path.join(DIR_PLOTS, f'comparativa_calidad_{etiqueta_escenario}.pdf')
     plt.savefig(ruta_pdf, format='pdf', bbox_inches='tight')
-    plt.show()
+    plt.close()
     print(f"\nGráfica guardada en: {ruta_pdf}")
     print(f"Tabla CSV guardada en: {ruta_csv}")
+    print(f"Mosaicos visuales guardados en: {dir_visual}/")
 
 
 if __name__ == '__main__':

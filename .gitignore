@@ -15,6 +15,7 @@ Thumbs.db
 *.pth
 dataset/
 eval_dataset*/
+tusimple_carla/
 
 # Registros de rendimiento local
 times/*.txt
