@@ -6,23 +6,33 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torch.optim as optim
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 import segmentation_models_pytorch as smp
 
-# Asegurar que encuentra dataset_loader.py en el mismo directorio
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from dataset_loader import CarlaLaneDataset
 
+
 def train():
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print(f"Iniciando entrenamiento U-Net SMP (ResNet-18) en: {device}")
+    print(f"Iniciando entrenamiento U-Net SMP (ResNet-18 + BCE/Dice + Augmentation) en: {device}")
 
-    # 1. Cargar el Dataset
-    dataset = CarlaLaneDataset(rgb_dir='dataset/rgb', sem_dir='dataset/semantic')
-    dataloader = DataLoader(dataset, batch_size=4, shuffle=True)
-    print(f"Total de lotes (batches) por época: {len(dataloader)}")
+    dataset_train_full = CarlaLaneDataset(rgb_dir='dataset/rgb', sem_dir='dataset/semantic', augment=True)
+    dataset_val_full = CarlaLaneDataset(rgb_dir='dataset/rgb', sem_dir='dataset/semantic', augment=False)
 
-    # 2. Inicializar Modelo SMP con Encoder ResNet-18 preentrenado
+    total = len(dataset_train_full)
+    n_val = max(1, int(total * 0.15))
+    n_train = total - n_val
+
+    generador = torch.Generator().manual_seed(42)
+    indices = torch.randperm(total, generator=generador).tolist()
+    train_subset = Subset(dataset_train_full, indices[:n_train])
+    val_subset = Subset(dataset_val_full, indices[n_train:])
+
+    train_loader = DataLoader(train_subset, batch_size=4, shuffle=True)
+    val_loader = DataLoader(val_subset, batch_size=4, shuffle=False)
+    print(f"Split -> Train: {n_train} imágenes ({len(train_loader)} batches) | Val: {n_val} imágenes")
+
     model = smp.Unet(
         encoder_name="resnet18",
         encoder_weights="imagenet",
@@ -30,49 +40,68 @@ def train():
         classes=1
     ).to(device)
 
-    criterion = nn.BCEWithLogitsLoss()
-    # Con Transfer Learning conviene un learning rate algo más suave que desde cero
-    optimizer = optim.Adam(model.parameters(), lr=3e-4)
+    bce_loss = nn.BCEWithLogitsLoss()
+    dice_loss = smp.losses.DiceLoss(mode='binary', from_logits=True)
 
-    # 3. Bucle de Entrenamiento
-    num_epochs = 10  # En GPU tardará muy poco
-    
+    num_epochs = 25
+    optimizer = optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
+    scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=1e-5)
+
+    os.makedirs('saved_models', exist_ok=True)
+    ruta_guardado = 'saved_models/unet_smp_resnet18.pth'
+    mejor_val_iou = 0.0
+
     for epoch in range(num_epochs):
         model.train()
-        epoch_loss = 0.0
+        train_loss = 0.0
 
-        for batch_idx, (imagenes, mascaras) in enumerate(dataloader):
+        for imagenes, mascaras in train_loader:
             imagenes = imagenes.to(device)
             mascaras = mascaras.to(device)
 
-            # Ajustamos a (Alto=288, Ancho=384) -> múltiplos de 32 para ResNet-18
             imagenes = F.interpolate(imagenes, size=(288, 384), mode='bilinear', align_corners=False)
             mascaras = F.interpolate(mascaras, size=(288, 384), mode='nearest')
 
-            # Paso 1: Forward
             predicciones = model(imagenes)
-            
-            # Paso 2: Loss
-            loss = criterion(predicciones, mascaras)
+            loss = 0.5 * bce_loss(predicciones, mascaras) + 0.5 * dice_loss(predicciones, mascaras)
 
-            # Paso 3: Backward
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
 
-            epoch_loss += loss.item()
-            
-            if (batch_idx + 1) % 10 == 0:
-                print(f"Epoch [{epoch+1}/{num_epochs}] - Batch [{batch_idx+1}/{len(dataloader)}] - Loss: {loss.item():.4f}")
+            train_loss += loss.item()
 
-        loss_media = epoch_loss / len(dataloader)
-        print(f"===> Fin de Epoch [{epoch+1}/{num_epochs}] - Loss Media: {loss_media:.4f}")
+        scheduler.step()
 
-    # 4. Exportar los pesos entrenados en saved_models/
-    os.makedirs('saved_models', exist_ok=True)
-    ruta_guardado = 'saved_models/unet_smp_resnet18.pth'
-    torch.save(model.state_dict(), ruta_guardado)
-    print(f"\nEntrenamiento finalizado. Modelo guardado en: {ruta_guardado}")
+        # Evaluación en validación al cierre de cada época
+        model.eval()
+        interseccion_total = 0.0
+        union_total = 0.0
+        with torch.no_grad():
+            for imagenes, mascaras in val_loader:
+                imagenes = imagenes.to(device)
+                mascaras = mascaras.to(device)
+
+                imagenes = F.interpolate(imagenes, size=(288, 384), mode='bilinear', align_corners=False)
+                mascaras = F.interpolate(mascaras, size=(288, 384), mode='nearest')
+
+                preds_bin = (torch.sigmoid(model(imagenes)) > 0.5).float()
+                interseccion_total += (preds_bin * mascaras).sum().item()
+                union_total += ((preds_bin + mascaras) > 0).float().sum().item()
+
+        val_iou = interseccion_total / (union_total + 1e-6)
+        loss_media = train_loss / len(train_loader)
+
+        marca = ""
+        if val_iou > mejor_val_iou:
+            mejor_val_iou = val_iou
+            torch.save(model.state_dict(), ruta_guardado)
+            marca = " [Guardado mejor modelo]"
+
+        print(f"Época [{epoch+1:02d}/{num_epochs:02d}] - Train Loss: {loss_media:.4f} | Val IoU: {val_iou:.4f}{marca}")
+
+    print(f"\nEntrenamiento finalizado. Mejor Val IoU: {mejor_val_iou:.4f} -> {ruta_guardado}")
+
 
 if __name__ == '__main__':
     train()
