@@ -7,8 +7,11 @@ import numpy as np
 
 NUM_FRAMES = 150
 SALTOS_TICK = 10  # Guarda 1 imagen cada 10 ticks (0.5 s) para tener variedad de carretera
-DIR_RGB = 'eval_dataset/rgb'
-DIR_SEM = 'eval_dataset/semantic'
+
+MAPA = 'Town05'
+CLIMA = carla.WeatherParameters.WetCloudyNoon  # O HardRainNoon
+DIR_RGB = 'eval_dataset_town05_wet/rgb'
+DIR_SEM = 'eval_dataset_town05_wet/semantic'
 
 def main():
     os.makedirs(DIR_RGB, exist_ok=True)
@@ -26,9 +29,11 @@ def main():
         client.set_timeout(60.0)
         world = client.get_world()
 
-        if not world.get_map().name.endswith('Town04'):
-            print("Cargando Town04...")
-            world = client.load_world('Town04')
+        if not world.get_map().name.endswith(MAPA):
+            print(f"Cargando {MAPA}...")
+            world = client.load_world(MAPA)
+
+        world.set_weather(CLIMA)
 
         original_settings = world.get_settings()
         settings = world.get_settings()
