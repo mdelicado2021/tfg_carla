@@ -1,6 +1,11 @@
 #!/bin/bash
 
-echo "Lanzando CARLA 0.9.16 en modo OffScreen con Renderizado Vulkan (Optimizado)..."
+MAP_ARG=""
+if [ -n "$1" ]; then
+    MAP_ARG="/Game/Carla/Maps/$1"
+fi
+
+echo "Lanzando CARLA 0.9.16 OffScreen ${1:+[Mapa: $1]}..."
 
 docker run --rm -it \
     --runtime=nvidia \
@@ -9,4 +14,4 @@ docker run --rm -it \
     --env=DISPLAY= \
     --env=NVIDIA_VISIBLE_DEVICES=all \
     --env=NVIDIA_DRIVER_CAPABILITIES=all \
-    carlasim/carla:0.9.16 bash CarlaUE4.sh -vulkan -RenderOffScreen -nosound -quality-level=Low -ResX=320 -ResY=240 -benchmark -fps=30
+    carlasim/carla:0.9.16 bash CarlaUE4.sh $MAP_ARG -vulkan -RenderOffScreen -nosound -quality-level=Low -ResX=160 -ResY=120 -benchmark -fps=30

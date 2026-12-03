@@ -22,3 +22,10 @@ times/*.txt
 
 # Repositorios de terceros e integraciones externas
 src/external/
+# Datasets temporales, vídeos y pesos pesados
+dataset_755_backup/
+eval_dataset_*/
+saved_models/
+modelos_guardados/
+*.avi
+*.mp4

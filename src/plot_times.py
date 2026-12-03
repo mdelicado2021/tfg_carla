@@ -23,6 +23,8 @@ algoritmos = {
     'U-Net SMP\n(GPU)': 'unet_smp_gpu_times.txt',
     'UFLD\n(CPU)': 'ufld_cpu_times.txt',
     'UFLD\n(GPU)': 'ufld_gpu_times.txt',
+    'UFLD v2\n(CPU)': 'ufld_v2_cpu_times.txt',
+    'UFLD v2\n(GPU)': 'ufld_v2_gpu_times.txt',
 }
 
 medias_dict = {}
@@ -70,7 +72,8 @@ if medias_dict:
     plt.figure(figsize=(14, 6))
     colores_base = [
         '#a8d0e6', '#f8e9a1', '#f76c6c', '#374785',
-        '#24305e', '#16697a', '#8d99ae', '#2a9d8f', '#e9c46a', '#e76f51'
+        '#24305e', '#16697a', '#8d99ae', '#2a9d8f', '#e9c46a', '#e76f51',
+        '#457b9d', '#e63946'
     ]
     colores = colores_base[:len(nombres_validos)]
     
@@ -130,6 +133,7 @@ pares_dl = [
     ('U-Net (Casera)', 'U-Net\n(CPU)', 'U-Net\n(GPU)'),
     ('U-Net SMP\n(ResNet-18)', 'U-Net SMP\n(CPU)', 'U-Net SMP\n(GPU)'),
     ('UFLD', 'UFLD\n(CPU)', 'UFLD\n(GPU)'),
+    ('UFLD v2', 'UFLD v2\n(CPU)', 'UFLD v2\n(GPU)'),
 ]
 
 dl_etiquetas = []

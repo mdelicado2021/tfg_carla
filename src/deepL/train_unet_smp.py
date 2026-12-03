@@ -59,6 +59,7 @@ def train():
     num_epochs = 25
     optimizer = optim.AdamW(model.parameters(), lr=3e-4, weight_decay=1e-4)
     scheduler = optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=num_epochs, eta_min=1e-5)
+    scaler = torch.amp.GradScaler('cuda', enabled=(device.type == 'cuda'))
 
     os.makedirs('saved_models', exist_ok=True)
     ruta_guardado = 'saved_models/unet_smp_resnet18.pth'
@@ -73,12 +74,14 @@ def train():
             mascaras = mascaras.to(device)
             imagenes, mascaras = recortar_y_escalar(imagenes, mascaras, size_hw=(256, 512))
 
-            predicciones = model(imagenes)
-            loss = 0.5 * bce_loss(predicciones, mascaras) + 0.5 * dice_loss(predicciones, mascaras)
-
             optimizer.zero_grad()
-            loss.backward()
-            optimizer.step()
+            with torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
+                predicciones = model(imagenes)
+                loss = 0.5 * bce_loss(predicciones, mascaras) + 0.5 * dice_loss(predicciones, mascaras)
+
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
 
             train_loss += loss.item()
 
