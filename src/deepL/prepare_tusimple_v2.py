@@ -4,7 +4,7 @@ import numpy as np
 
 DIR_RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DIR_OUT = os.path.join(DIR_RAIZ, 'tusimple_carla')
-H_SAMPLES = np.arange(160, 720, 10)
+H_SAMPLES = np.arange(20, 692, 12)
 
 
 def calc_k(line):
@@ -57,7 +57,7 @@ def main():
             def asignar_carril(slot_idx, k_val):
                 w_lane = np.where(ks == k_val)[0][0]
                 xx = lines[w_lane][0::2]
-                yy = ((lines[w_lane][1::2] - 160) / 10).astype(int)
+                yy = ((lines[w_lane][1::2] - 20) / 12).astype(int)
                 valid_idx = (yy >= 0) & (yy < 56)
                 all_points[slot_idx, yy[valid_idx], 0] = xx[valid_idx]
                 bin_label[slot_idx] = 1

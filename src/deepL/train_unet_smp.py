@@ -12,7 +12,7 @@ import segmentation_models_pytorch as smp
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from dataset_loader import CarlaLaneDataset
 
-ROI_TOP_RATIO = 0.40  # Descarta el 40% superior (cielo/árboles) -> conserva y=240..600
+ROI_TOP_RATIO = 0.30  # Descarta el 30% superior (cielo/árboles) -> conserva y=180..600
 
 
 def recortar_y_escalar(imagenes, mascaras, size_hw=(256, 512)):
@@ -62,7 +62,7 @@ def train():
     scaler = torch.amp.GradScaler('cuda', enabled=(device.type == 'cuda'))
 
     os.makedirs('saved_models', exist_ok=True)
-    ruta_guardado = 'saved_models/unet_smp_resnet18.pth'
+    ruta_guardado = 'saved_models/unet_smp_resnet18_roi30.pth'
     mejor_val_iou = 0.0
 
     for epoch in range(num_epochs):

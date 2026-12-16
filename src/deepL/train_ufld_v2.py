@@ -193,7 +193,8 @@ def main():
     cfg.warmup = 'linear'
     cfg.warmup_iters = 50
     cfg.use_aux = False
-    cfg.row_anchor = np.linspace(160, 710, cfg.num_row) / 720.0
+    cfg.crop_ratio = 1.0
+    cfg.row_anchor = np.linspace(20, 680, cfg.num_row) / 720.0
     cfg.col_anchor = np.linspace(0, 1, cfg.num_col)
 
     dataset = CarlaUFLDv2Dataset(cfg.data_root, cfg, augment=True)
@@ -209,8 +210,8 @@ def main():
         net.load_state_dict(sd, strict=True)
         print(f"Pesos preentrenados TuSimple cargados para fine-tuning: {ruta_pre}")
     # Congelar backbone ResNet-18 para preservar invariancia frente a reflejos y lluvia
-    for param in net.model.parameters():
-        param.requires_grad = False
+    for name, param in net.model.named_parameters():
+        param.requires_grad = ('layer3' in name or 'layer4' in name)
     optimizer = get_optimizer(net, cfg)
     scheduler = get_scheduler(optimizer, cfg, len(train_loader))
     loss_dict = get_loss_dict(cfg)
@@ -218,7 +219,7 @@ def main():
     logger = DummyLogger()
 
     os.makedirs(os.path.join(DIR_RAIZ, 'saved_models'), exist_ok=True)
-    ruta_salida = os.path.join(DIR_RAIZ, 'saved_models', 'ufld_v2_carla.pth')
+    ruta_salida = os.path.join(DIR_RAIZ, 'saved_models', 'ufld_v2_carla_roi30.pth')
     mejor_loss = float('inf')
 
     for epoch in range(cfg.epoch):

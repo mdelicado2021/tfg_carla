@@ -1,8 +1,4 @@
-Modelo,IoU,F1-Score,Precision,Recall
-Thresholding,0.6138,0.7451,0.9995,0.6139
-U-Net (Casera),0.7209,0.8349,0.8799,0.7949
-U-Net SMP (ResNet-18),0.5491,0.7006,0.7075,0.6941
-UFLD (Sin Fine-Tuning),0.0000,0.0000,0.0000,0.0000
-UFLD (Fine-Tuned),0.1081,0.1900,0.3289,0.1438
-UFLD v2 (Sin Fine-Tuning),0.1632,0.2795,0.2098,0.4776
-UFLD v2 (Fine-Tuned),0.1341,0.2302,0.3260,0.1852
+Modelo,IoU,F1-Score,F1-Geom,Precision,Recall
+U-Net (Casera),0.5176,0.6725,0.9878,0.6774,0.6678
+U-Net SMP (ResNet-18),0.5205,0.6756,0.9822,0.6634,0.6885
+UFLD v2,0.2049,0.3283,0.4907,0.4162,0.2948

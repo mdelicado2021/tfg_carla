@@ -1,0 +1,7 @@
+Dispositivo,Modelo,Forward_ms,EndToEnd_ms,Std_ms,FPS_EndToEnd
+GPU,U-Net (Casera),26.21,28.76,1.16,34.8
+GPU,U-Net SMP (ResNet-18),5.92,7.41,0.63,134.9
+GPU,UFLD v2,4.71,16.36,0.99,61.1
+CPU,U-Net (Casera),390.79,391.99,9.12,2.6
+CPU,U-Net SMP (ResNet-18),46.21,47.59,0.61,21.0
+CPU,UFLD v2,44.93,52.92,2.68,18.9

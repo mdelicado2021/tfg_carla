@@ -3,6 +3,7 @@ os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"
 
 import sys
 import csv
+import types
 import cv2
 import torch
 import numpy as np
@@ -11,14 +12,10 @@ import segmentation_models_pytorch as smp
 
 DIR_RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 DIR_DEEPL = os.path.join(DIR_RAIZ, 'src', 'deepL')
-import types
-
-DIR_UFLD_SRC = os.path.join(DIR_RAIZ, 'src', 'external', 'autonomous-driving-carla', 'src')
 DIR_UFLD2 = os.path.join(DIR_RAIZ, 'src', 'external', 'Ultra-Fast-Lane-Detection-v2')
 DIR_PLOTS = os.path.join(DIR_RAIZ, 'plots')
 
 sys.path.append(DIR_DEEPL)
-sys.path.append(DIR_UFLD_SRC)
 sys.path.insert(0, DIR_UFLD2)
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
@@ -39,62 +36,15 @@ except ImportError:
     sys.modules['torch.utils.tensorboard'] = tb_stub
 
 from unet_model import UNet
-from ultrafastLaneDetector import UltrafastLaneDetector, ModelType
 from model.model_culane import parsingNet
 from metrics import extraer_mascara_gt, calcular_metricas
 
-
-def inicializar_ufld(use_gpu, nombre_archivo):
-    archivo_pesos = os.path.join(DIR_RAIZ, 'saved_models', nombre_archivo)
-    _torch_load_original = torch.load
-
-    def _torch_load_cpu(*args, **kwargs):
-        kwargs['map_location'] = 'cpu'
-        ckpt = _torch_load_original(*args, **kwargs)
-        # Eliminar ramas auxiliares de entrenamiento (aux_header) no usadas en inferencia
-        if isinstance(ckpt, dict):
-            if 'model' in ckpt and isinstance(ckpt['model'], dict):
-                ckpt['model'] = {k: v for k, v in ckpt['model'].items() if not k.startswith('aux_header')}
-            else:
-                ckpt = {k: v for k, v in ckpt.items() if not k.startswith('aux_header')}
-        return ckpt
-
-    torch.load = _torch_load_cpu
-    try:
-        modelo = UltrafastLaneDetector(
-            archivo_pesos,
-            ModelType.TUSIMPLE,
-            use_gpu=use_gpu
-        )
-    finally:
-        torch.load = _torch_load_original
-
-    return modelo
+ROI_TOP_RATIO = 0.30
 
 
-def predecir_thresholding(img_rgb):
-    gris = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
-    _, mascara = cv2.threshold(gris, 200, 1, cv2.THRESH_BINARY)
-    mascara[:int(mascara.shape[0] * 0.5), :] = 0
-    return mascara
-
-
-def predecir_unet(modelo, img_rgb, size_wh, device):
+def predecir_unet_roi30(modelo, img_rgb, device):
     h_orig, w_orig = img_rgb.shape[:2]
-    img_small = cv2.resize(img_rgb, size_wh)
-    tensor = torch.from_numpy(img_small.transpose((2, 0, 1))).float() / 255.0
-    tensor = tensor.unsqueeze(0).to(device)
-
-    with torch.no_grad(), torch.amp.autocast('cuda', enabled=(device.type == 'cuda')):
-        salida = modelo(tensor)
-        mask_small = (torch.sigmoid(salida) > 0.5).squeeze().cpu().numpy().astype(np.uint8)
-
-    return cv2.resize(mask_small, (w_orig, h_orig), interpolation=cv2.INTER_NEAREST)
-
-
-def predecir_unet_smp(modelo, img_rgb, device):
-    h_orig, w_orig = img_rgb.shape[:2]
-    y_start = int(h_orig * 0.40)
+    y_start = int(h_orig * ROI_TOP_RATIO)
     img_roi = img_rgb[y_start:, :, :]
 
     img_small = cv2.resize(img_roi, (512, 256))
@@ -111,28 +61,7 @@ def predecir_unet_smp(modelo, img_rgb, device):
     return mascara_completa
 
 
-def predecir_ufld(modelo_ufld, img_bgr):
-    h, w = img_bgr.shape[:2]
-    grosor = 8 if w >= 1280 else 4
-
-    modelo_ufld.detect_lanes(img_bgr)
-    mascara = np.zeros((h, w), dtype=np.uint8)
-
-    escala_x = w / float(modelo_ufld.cfg.img_w)
-    escala_y = h / float(modelo_ufld.cfg.img_h)
-
-    for lane in modelo_ufld.lanes_points:
-        if len(lane) > 1:
-            pts = np.array(
-                [[int(round(x * escala_x)), int(round(y * escala_y))] for x, y in lane],
-                dtype=np.int32
-            ).reshape((-1, 1, 2))
-            cv2.polylines(mascara, [pts], isClosed=False, color=1, thickness=grosor)
-
-    return mascara
-
-
-def inicializar_ufld_v2(device, nombre_archivo='ufld_v2_carla.pth'):
+def inicializar_ufld_v2(device, nombre_archivo='ufld_v2_carla_roi30.pth'):
     archivo_pesos = os.path.join(DIR_RAIZ, 'saved_models', nombre_archivo)
     modelo = parsingNet(
         pretrained=False,
@@ -158,16 +87,19 @@ def inicializar_ufld_v2(device, nombre_archivo='ufld_v2_carla.pth'):
 
 
 def predecir_ufld_v2(modelo, img_rgb, device):
-    h, w = img_rgb.shape[:2]
-    grosor = 8 if w >= 1280 else 4
+    h_orig, w_orig = img_rgb.shape[:2]
+    y_start = int(h_orig * ROI_TOP_RATIO)
+    img_in = img_rgb[y_start:, :, :]
+    h, w = img_in.shape[:2]
+    grosor = 8 if w >= 1280 else 6
 
-    row_anchor = np.linspace(160, 710, 56) / 720.0
+    row_anchor = np.linspace(20, 680, 56) / 720.0
     col_anchor = np.linspace(0, 1, 41)
     mean = np.array([0.485, 0.456, 0.406], dtype=np.float32)
     std = np.array([0.229, 0.224, 0.225], dtype=np.float32)
 
-    resize_h = int(320 / 0.8)
-    img_res = cv2.resize(img_rgb, (800, resize_h))
+    resize_h = 320
+    img_res = cv2.resize(img_in, (800, resize_h))
     img_crop = img_res[resize_h - 320:, :, :].astype(np.float32) / 255.0
     img_norm = (img_crop - mean) / std
     tensor = torch.from_numpy(img_norm.transpose((2, 0, 1))).unsqueeze(0).to(device)
@@ -185,7 +117,7 @@ def predecir_ufld_v2(modelo, img_rgb, device):
     loc_row = pred['loc_row'].cpu()
     loc_col = pred['loc_col'].cpu()
 
-    mascara = np.zeros((h, w), dtype=np.uint8)
+    mask_roi = np.zeros((h, w), dtype=np.uint8)
     local_width = 1
 
     for i in [1, 2]:
@@ -201,7 +133,7 @@ def predecir_ufld_v2(modelo, img_rgb, device):
                     out_tmp = out_tmp / (num_grid_row - 1) * w
                     pts.append([int(round(float(out_tmp))), int(round(float(row_anchor[k] * h)))])
         if len(pts) > 1:
-            cv2.polylines(mascara, [np.array(pts, dtype=np.int32).reshape((-1, 1, 2))], isClosed=False, color=1, thickness=grosor)
+            cv2.polylines(mask_roi, [np.array(pts, dtype=np.int32).reshape((-1, 1, 2))], isClosed=False, color=1, thickness=grosor)
 
     for i in [0, 3]:
         pts = []
@@ -216,9 +148,11 @@ def predecir_ufld_v2(modelo, img_rgb, device):
                     out_tmp = out_tmp / (num_grid_col - 1) * h
                     pts.append([int(round(float(col_anchor[k] * w))), int(round(float(out_tmp)))])
         if len(pts) > 1:
-            cv2.polylines(mascara, [np.array(pts, dtype=np.int32).reshape((-1, 1, 2))], isClosed=False, color=1, thickness=grosor)
+            cv2.polylines(mask_roi, [np.array(pts, dtype=np.int32).reshape((-1, 1, 2))], isClosed=False, color=1, thickness=grosor)
 
-    return mascara
+    mascara_completa = np.zeros((h_orig, w_orig), dtype=np.uint8)
+    mascara_completa[y_start:, :] = mask_roi
+    return mascara_completa
 
 
 def crear_overlay_error(img_bgr, pred_mask, gt_mask, titulo):
@@ -283,31 +217,24 @@ def main():
 
     unet_casera = UNet(n_channels=3, n_classes=1).to(device)
     unet_casera.load_state_dict(
-        torch.load(os.path.join(DIR_RAIZ, 'saved_models', 'unet_carla_carriles.pth'),
+        torch.load(os.path.join(DIR_RAIZ, 'saved_models', 'unet_casera_roi30.pth'),
                    map_location=device, weights_only=True)
     )
     unet_casera.eval()
 
     unet_smp = smp.Unet(encoder_name="resnet18", encoder_weights=None, in_channels=3, classes=1).to(device)
     unet_smp.load_state_dict(
-        torch.load(os.path.join(DIR_RAIZ, 'saved_models', 'unet_smp_resnet18.pth'),
+        torch.load(os.path.join(DIR_RAIZ, 'saved_models', 'unet_smp_resnet18_roi30.pth'),
                    map_location=device, weights_only=True)
     )
     unet_smp.eval()
 
-    ufld_base = inicializar_ufld(use_gpu, 'ufld_carla_best.pth')
-    ufld_ft = inicializar_ufld(use_gpu, 'ufld_carla_finetuned.pth')
-    ufld_v2_base = inicializar_ufld_v2(device, 'ufld_v2_tusimple_pretrained.pth')
-    ufld_v2 = inicializar_ufld_v2(device, 'ufld_v2_carla.pth')
+    ufld_v2 = inicializar_ufld_v2(device, 'ufld_v2_carla_roi30.pth')
 
     acumulado = {
-        'Thresholding': [],
         'U-Net (Casera)': [],
         'U-Net SMP\n(ResNet-18)': [],
-        'UFLD\n(Sin Fine-Tuning)': [],
-        'UFLD\n(Fine-Tuned)': [],
-        'UFLD v2\n(Sin Fine-Tuning)': [],
-        'UFLD v2\n(Fine-Tuned)': []
+        'UFLD v2': []
     }
 
     print(f"Procesando {len(imagenes)} fotogramas...")
@@ -318,17 +245,21 @@ def main():
         gt = extraer_mascara_gt(img_sem_bgr)
 
         preds = {
-            'Thresholding': predecir_thresholding(img_rgb),
-            'U-Net (Casera)': predecir_unet(unet_casera, img_rgb, (400, 300), device),
-            'U-Net SMP\n(ResNet-18)': predecir_unet_smp(unet_smp, img_rgb, device),
-            'UFLD\n(Sin Fine-Tuning)': predecir_ufld(ufld_base, img_bgr),
-            'UFLD\n(Fine-Tuned)': predecir_ufld(ufld_ft, img_bgr),
-            'UFLD v2\n(Sin Fine-Tuning)': predecir_ufld_v2(ufld_v2_base, img_rgb, device),
-            'UFLD v2\n(Fine-Tuned)': predecir_ufld_v2(ufld_v2, img_rgb, device)
+            'U-Net (Casera)': predecir_unet_roi30(unet_casera, img_rgb, device),
+            'U-Net SMP\n(ResNet-18)': predecir_unet_roi30(unet_smp, img_rgb, device),
+            'UFLD v2': predecir_ufld_v2(ufld_v2, img_rgb, device)
         }
 
         for nombre_modelo, mask_pred in preds.items():
-            acumulado[nombre_modelo].append(calcular_metricas(mask_pred, gt))
+            m = calcular_metricas(mask_pred, gt)
+            kernel_tol = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (13, 13))
+            p_bin, g_bin = (mask_pred > 0), (gt > 0)
+            p_dil = cv2.dilate(p_bin.astype(np.uint8), kernel_tol) > 0
+            g_dil = cv2.dilate(g_bin.astype(np.uint8), kernel_tol) > 0
+            prec_g = np.logical_and(p_bin, g_dil).sum() / (p_bin.sum() + 1e-6)
+            rec_g = np.logical_and(g_bin, p_dil).sum() / (g_bin.sum() + 1e-6)
+            m['f1_geom'] = float(2 * prec_g * rec_g / (prec_g + rec_g + 1e-6))
+            acumulado[nombre_modelo].append(m)
 
         if idx == 1 or idx % 30 == 0:
             guardar_mosaico_visual(nombre, img_bgr, gt, preds, dir_visual)
@@ -338,13 +269,13 @@ def main():
 
     resumen = {}
     print(f"\n================ RESULTADOS DE CALIDAD ({etiqueta_escenario.upper()}) ================")
-    print(f"{'Modelo':<25} | {'IoU':>7} | {'F1-Score':>8} | {'Precision':>9} | {'Recall':>7}")
-    print("-" * 68)
+    print(f"{'Modelo':<25} | {'IoU':>7} | {'F1-Score':>8} | {'F1 Geom':>8} | {'Precision':>9} | {'Recall':>7}")
+    print("-" * 79)
 
     ruta_csv = os.path.join(DIR_PLOTS, f'metricas_calidad_{etiqueta_escenario}.csv')
     with open(ruta_csv, 'w', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(['Modelo', 'IoU', 'F1-Score', 'Precision', 'Recall'])
+        writer.writerow(['Modelo', 'IoU', 'F1-Score', 'F1-Geom', 'Precision', 'Recall'])
 
         for nombre_modelo, lista_m in acumulado.items():
             nombre_limpio = nombre_modelo.replace('\n', ' ')
@@ -353,30 +284,33 @@ def main():
             m_prec = np.mean([x['precision'] for x in lista_m])
             m_rec = np.mean([x['recall'] for x in lista_m])
 
-            resumen[nombre_modelo] = (m_iou, m_f1, m_prec, m_rec)
-            print(f"{nombre_limpio:<25} | {m_iou:7.4f} | {m_f1:8.4f} | {m_prec:9.4f} | {m_rec:7.4f}")
-            writer.writerow([nombre_limpio, f"{m_iou:.4f}", f"{m_f1:.4f}", f"{m_prec:.4f}", f"{m_rec:.4f}"])
+            m_f1g = np.mean([x['f1_geom'] for x in lista_m])
+            resumen[nombre_modelo] = (m_iou, m_f1, m_f1g, m_prec, m_rec)
+            print(f"{nombre_limpio:<25} | {m_iou:7.4f} | {m_f1:8.4f} | {m_f1g:8.4f} | {m_prec:9.4f} | {m_rec:7.4f}")
+            writer.writerow([nombre_limpio, f"{m_iou:.4f}", f"{m_f1:.4f}", f"{m_f1g:.4f}", f"{m_prec:.4f}", f"{m_rec:.4f}"])
 
     nombres = list(resumen.keys())
     ious = [resumen[n][0] for n in nombres]
     f1s = [resumen[n][1] for n in nombres]
+    f1gs = [resumen[n][2] for n in nombres]
 
     x = np.arange(len(nombres))
-    ancho = 0.35
+    ancho = 0.24
 
-    plt.figure(figsize=(14.5, 6))
-    b1 = plt.bar(x - ancho/2, ious, ancho, label='IoU', color='#24305e')
-    b2 = plt.bar(x + ancho/2, f1s, ancho, label='F1-Score (Dice)', color='#2a9d8f')
+    plt.figure(figsize=(10.5, 5.5))
+    b1 = plt.bar(x - ancho, ious, ancho, label='IoU (Estricto)', color='#24305e')
+    b2 = plt.bar(x, f1s, ancho, label='F1-Score (Estricto)', color='#2a9d8f')
+    b3 = plt.bar(x + ancho, f1gs, ancho, label='F1 Geométrico (±6 px)', color='#e76f51')
 
-    for bars in (b1, b2):
+    for bars in (b1, b2, b3):
         for bar in bars:
             yval = bar.get_height()
             plt.text(bar.get_x() + bar.get_width()/2, yval + 0.015,
-                     f'{yval:.3f}', ha='center', va='bottom', fontsize=9.5, fontweight='bold')
+                     f'{yval:.3f}', ha='center', va='bottom', fontsize=10, fontweight='bold')
 
     plt.ylim(0, 1.12)
-    plt.xticks(x, nombres, fontsize=10.5)
-    plt.title(f'Calidad de Segmentación de Carriles ({etiqueta_escenario})', fontsize=13, pad=15)
+    plt.xticks(x, nombres, fontsize=11)
+    plt.title(f'Calidad de Segmentación de Carriles - ROI 30% ({etiqueta_escenario})', fontsize=13, pad=15)
     plt.ylabel('Puntuación (0.0 - 1.0)', fontsize=12)
     plt.legend(fontsize=11)
     plt.grid(axis='y', linestyle='--', alpha=0.7)

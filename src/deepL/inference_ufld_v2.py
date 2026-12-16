@@ -42,7 +42,7 @@ from model.model_culane import parsingNet
 
 parser = argparse.ArgumentParser(description="Inferencia en tiempo real UFLD v2 en CARLA")
 parser.add_argument('--cpu', action='store_true', help='Forzar ejecución en CPU para benchmark de latencia')
-parser.add_argument('--weights', type=str, default='saved_models/ufld_v2_carla.pth', help='Ruta al archivo .pth')
+parser.add_argument('--weights', type=str, default='saved_models/ufld_v2_carla_roi30.pth', help='Ruta al archivo .pth')
 parser.add_argument('--no-save', action='store_true', help='No sobrescribir los registros de latencia en times/')
 args = parser.parse_args()
 
@@ -56,9 +56,9 @@ NUM_CELL_ROW = 100
 NUM_CELL_COL = 100
 TRAIN_W = 800
 TRAIN_H = 320
-CROP_RATIO = 0.8
+CROP_RATIO = 1.0
 
-ROW_ANCHOR = np.linspace(160, 710, NUM_ROW) / 720.0
+ROW_ANCHOR = np.linspace(20, 680, NUM_ROW) / 720.0
 COL_ANCHOR = np.linspace(0, 1, NUM_COL)
 MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32)
 STD = np.array([0.229, 0.224, 0.225], dtype=np.float32)
@@ -174,9 +174,13 @@ def procesar_camara(img_rgb, profundidad_metros, K):
         torch.cuda.synchronize()
     t_inicio = time.perf_counter()
 
-    # 1. Preprocesado idéntico al entrenamiento (800x400 -> crop inferior 800x320)
+    # 1. Preprocesado idéntico al entrenamiento (recorte 30% superior -> 800x420 -> 800x320)
+    h_orig, w_orig = img_rgb.shape[:2]
+    y_start = int(h_orig * 0.30)
+    img_roi = img_rgb[y_start:, :, :]
+
     resize_h = int(TRAIN_H / CROP_RATIO)
-    img_res = cv2.resize(img_rgb, (TRAIN_W, resize_h))
+    img_res = cv2.resize(img_roi, (TRAIN_W, resize_h))
     img_crop = img_res[resize_h - TRAIN_H:, :, :].astype(np.float32) / 255.0
     img_norm = (img_crop - MEAN) / STD
     img_tensor = torch.from_numpy(img_norm.transpose((2, 0, 1))).unsqueeze(0).to(device)
@@ -186,11 +190,11 @@ def procesar_camara(img_rgb, profundidad_metros, K):
     with torch.no_grad():
         pred = modelo(img_tensor)
 
-    carriles = pred2coords(pred, local_width=1, orig_w=800, orig_h=600)
+    carriles = pred2coords(pred, local_width=1, orig_w=w_orig, orig_h=h_orig - y_start)
 
-    mascara_np = np.zeros((600, 800), dtype=np.uint8)
+    mascara_np = np.zeros((h_orig, w_orig), dtype=np.uint8)
     for lane in carriles:
-        pts = np.array(lane, dtype=np.int32).reshape((-1, 1, 2))
+        pts = np.array([(x, y + y_start) for (x, y) in lane], dtype=np.int32).reshape((-1, 1, 2))
         cv2.polylines(mascara_np, [pts], isClosed=False, color=1, thickness=6)
 
     # 2. Proyección 3D

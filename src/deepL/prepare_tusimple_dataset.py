@@ -9,7 +9,7 @@ DIR_SEM_SRC = os.path.join(DIR_RAIZ, 'dataset', 'semantic')
 DIR_OUT = os.path.join(DIR_RAIZ, 'tusimple_carla')
 
 # Rejilla vertical estándar del benchmark TuSimple (56 filas sobre 1280x720)
-H_SAMPLES = list(range(160, 720, 10))
+H_SAMPLES = list(range(20, 692, 12))  # 56 filas cubriendo todo el ROI 30% (y=20..680)
 W_TUSIMPLE, H_TUSIMPLE = 1280, 720
 
 
@@ -28,8 +28,9 @@ def extraer_carriles_tusimple(img_sem_bgr):
     carriles_candidatos = []
     for label_id in range(1, num_labels):
         area = stats[label_id, cv2.CC_STAT_AREA]
+        ancho = stats[label_id, cv2.CC_STAT_WIDTH]
         alto = stats[label_id, cv2.CC_STAT_HEIGHT]
-        if area < 450 or alto < 70:
+        if area < 450 or alto < 70 or alto < ancho * 0.35:
             continue
 
         xs_por_fila = []
@@ -70,6 +71,10 @@ def main():
             img_sem = cv2.imread(os.path.join(DIR_SEM_SRC, nombre))
             if img_bgr is None or img_sem is None:
                 continue
+
+            y_start = int(img_bgr.shape[0] * 0.30)  # Recorte 30% superior (y=180..600 -> 800x420)
+            img_bgr = img_bgr[y_start:, :, :]
+            img_sem = img_sem[y_start:, :, :]
 
             lanes = extraer_carriles_tusimple(img_sem)
             if not lanes:
