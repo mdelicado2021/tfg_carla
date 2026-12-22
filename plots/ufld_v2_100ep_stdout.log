@@ -1,0 +1,107 @@
+GPU: NVIDIA GeForce RTX 3050 Laptop GPU | FP16: False
+Split por bloques (50 frames): Train=1600 (200 batches) | Val=378 (48 batches)
+Parámetros entrenables (100%): backbone=11,176,512 (lr=1.0e-05) | cabecera=85,193,376 (lr=1.0e-04)
+Época [001/100] (41.5s) | Train: 10.0579 | Val: 8.3164 | LR: 8.0e-06/8.0e-05 | top1: 0.034 | top2: 0.077 | top3: 0.126 | ext_row: 0.828 | ext_col: 0.910 | VRAM pico: 3496 MB [Mejor Val]
+Época [002/100] (39.7s) | Train: 7.5303 | Val: 7.0115 | LR: 1.0e-05/1.0e-04 | top1: 0.054 | top2: 0.125 | top3: 0.171 | ext_row: 0.879 | ext_col: 0.937 [Mejor Val]
+Época [003/100] (39.8s) | Train: 6.5403 | Val: 6.4393 | LR: 1.0e-05/1.0e-04 | top1: 0.061 | top2: 0.140 | top3: 0.186 | ext_row: 0.892 | ext_col: 0.942 [Mejor Val]
+Época [004/100] (39.8s) | Train: 5.9467 | Val: 6.1508 | LR: 1.0e-05/1.0e-04 | top1: 0.057 | top2: 0.152 | top3: 0.198 | ext_row: 0.897 | ext_col: 0.945 [Mejor Val]
+Época [005/100] (39.8s) | Train: 5.5858 | Val: 5.7988 | LR: 1.0e-05/1.0e-04 | top1: 0.067 | top2: 0.168 | top3: 0.207 | ext_row: 0.904 | ext_col: 0.948 [Mejor Val]
+Época [006/100] (39.8s) | Train: 5.2593 | Val: 5.5447 | LR: 9.9e-06/9.9e-05 | top1: 0.074 | top2: 0.173 | top3: 0.211 | ext_row: 0.909 | ext_col: 0.951 [Mejor Val]
+Época [007/100] (39.7s) | Train: 5.0009 | Val: 5.2804 | LR: 9.9e-06/9.9e-05 | top1: 0.084 | top2: 0.183 | top3: 0.216 | ext_row: 0.912 | ext_col: 0.952 [Mejor Val]
+Época [008/100] (39.7s) | Train: 4.8036 | Val: 5.1847 | LR: 9.9e-06/9.9e-05 | top1: 0.081 | top2: 0.189 | top3: 0.221 | ext_row: 0.914 | ext_col: 0.951 [Mejor Val]
+Época [009/100] (39.8s) | Train: 4.6617 | Val: 5.0722 | LR: 9.9e-06/9.9e-05 | top1: 0.095 | top2: 0.193 | top3: 0.223 | ext_row: 0.915 | ext_col: 0.953 [Mejor Val]
+Época [010/100] (39.7s) | Train: 4.5172 | Val: 4.9624 | LR: 9.8e-06/9.8e-05 | top1: 0.094 | top2: 0.195 | top3: 0.226 | ext_row: 0.917 | ext_col: 0.954 [Mejor Val]
+Época [011/100] (39.8s) | Train: 4.4151 | Val: 4.8200 | LR: 9.8e-06/9.8e-05 | top1: 0.095 | top2: 0.198 | top3: 0.229 | ext_row: 0.918 | ext_col: 0.954 [Mejor Val]
+Época [012/100] (39.8s) | Train: 4.2484 | Val: 4.7622 | LR: 9.7e-06/9.7e-05 | top1: 0.098 | top2: 0.199 | top3: 0.229 | ext_row: 0.917 | ext_col: 0.950 [Mejor Val]
+Época [013/100] (39.8s) | Train: 4.1397 | Val: 4.6544 | LR: 9.7e-06/9.7e-05 | top1: 0.112 | top2: 0.202 | top3: 0.231 | ext_row: 0.918 | ext_col: 0.951 [Mejor Val]
+Época [014/100] (39.6s) | Train: 4.1074 | Val: 4.5669 | LR: 9.6e-06/9.6e-05 | top1: 0.112 | top2: 0.206 | top3: 0.233 | ext_row: 0.922 | ext_col: 0.955 [Mejor Val]
+Época [015/100] (39.6s) | Train: 4.0147 | Val: 4.4793 | LR: 9.5e-06/9.5e-05 | top1: 0.110 | top2: 0.207 | top3: 0.234 | ext_row: 0.922 | ext_col: 0.956 [Mejor Val]
+Época [016/100] (39.6s) | Train: 3.9163 | Val: 4.4514 | LR: 9.5e-06/9.5e-05 | top1: 0.115 | top2: 0.207 | top3: 0.234 | ext_row: 0.921 | ext_col: 0.956 [Mejor Val]
+Época [017/100] (39.7s) | Train: 3.8715 | Val: 4.4572 | LR: 9.4e-06/9.4e-05 | top1: 0.111 | top2: 0.208 | top3: 0.235 | ext_row: 0.923 | ext_col: 0.955
+Época [018/100] (39.6s) | Train: 3.7594 | Val: 4.3678 | LR: 9.3e-06/9.3e-05 | top1: 0.113 | top2: 0.209 | top3: 0.236 | ext_row: 0.920 | ext_col: 0.955 [Mejor Val]
+Época [019/100] (39.7s) | Train: 3.6894 | Val: 4.2890 | LR: 9.2e-06/9.2e-05 | top1: 0.124 | top2: 0.214 | top3: 0.238 | ext_row: 0.922 | ext_col: 0.956 [Mejor Val]
+Época [020/100] (39.6s) | Train: 3.6211 | Val: 4.2507 | LR: 9.1e-06/9.1e-05 | top1: 0.120 | top2: 0.213 | top3: 0.237 | ext_row: 0.920 | ext_col: 0.955 [Mejor Val]
+Época [021/100] (39.6s) | Train: 3.5834 | Val: 4.2294 | LR: 9.1e-06/9.1e-05 | top1: 0.124 | top2: 0.214 | top3: 0.239 | ext_row: 0.922 | ext_col: 0.955 [Mejor Val]
+Época [022/100] (39.6s) | Train: 3.5579 | Val: 4.1591 | LR: 9.0e-06/9.0e-05 | top1: 0.129 | top2: 0.213 | top3: 0.239 | ext_row: 0.922 | ext_col: 0.955 [Mejor Val]
+Época [023/100] (39.6s) | Train: 3.4828 | Val: 4.1595 | LR: 8.9e-06/8.9e-05 | top1: 0.129 | top2: 0.215 | top3: 0.239 | ext_row: 0.924 | ext_col: 0.956
+Época [024/100] (39.7s) | Train: 3.4373 | Val: 4.1655 | LR: 8.8e-06/8.8e-05 | top1: 0.122 | top2: 0.216 | top3: 0.241 | ext_row: 0.923 | ext_col: 0.956
+Época [025/100] (39.7s) | Train: 3.3300 | Val: 4.1217 | LR: 8.7e-06/8.7e-05 | top1: 0.127 | top2: 0.216 | top3: 0.240 | ext_row: 0.924 | ext_col: 0.958 [Mejor Val]
+Época [026/100] (39.7s) | Train: 3.3333 | Val: 4.0964 | LR: 8.5e-06/8.5e-05 | top1: 0.128 | top2: 0.217 | top3: 0.241 | ext_row: 0.921 | ext_col: 0.956 [Mejor Val]
+Época [027/100] (39.6s) | Train: 3.3122 | Val: 4.0493 | LR: 8.4e-06/8.4e-05 | top1: 0.132 | top2: 0.218 | top3: 0.241 | ext_row: 0.921 | ext_col: 0.955 [Mejor Val]
+Época [028/100] (39.7s) | Train: 3.2875 | Val: 4.0354 | LR: 8.3e-06/8.3e-05 | top1: 0.129 | top2: 0.219 | top3: 0.243 | ext_row: 0.925 | ext_col: 0.955 [Mejor Val]
+Época [029/100] (39.7s) | Train: 3.2523 | Val: 4.0185 | LR: 8.2e-06/8.2e-05 | top1: 0.127 | top2: 0.220 | top3: 0.244 | ext_row: 0.923 | ext_col: 0.958 [Mejor Val]
+Época [030/100] (39.7s) | Train: 3.2161 | Val: 4.0193 | LR: 8.1e-06/8.1e-05 | top1: 0.133 | top2: 0.221 | top3: 0.243 | ext_row: 0.922 | ext_col: 0.957
+Época [031/100] (39.7s) | Train: 3.1662 | Val: 3.9678 | LR: 7.9e-06/7.9e-05 | top1: 0.133 | top2: 0.220 | top3: 0.244 | ext_row: 0.924 | ext_col: 0.957 [Mejor Val]
+Época [032/100] (39.7s) | Train: 3.1580 | Val: 3.9567 | LR: 7.8e-06/7.8e-05 | top1: 0.134 | top2: 0.221 | top3: 0.244 | ext_row: 0.923 | ext_col: 0.957 [Mejor Val]
+Época [033/100] (39.7s) | Train: 3.1092 | Val: 3.9087 | LR: 7.7e-06/7.7e-05 | top1: 0.139 | top2: 0.222 | top3: 0.244 | ext_row: 0.922 | ext_col: 0.958 [Mejor Val]
+Época [034/100] (39.6s) | Train: 3.0777 | Val: 3.9263 | LR: 7.5e-06/7.5e-05 | top1: 0.133 | top2: 0.222 | top3: 0.245 | ext_row: 0.923 | ext_col: 0.958
+Época [035/100] (39.7s) | Train: 3.0311 | Val: 3.8876 | LR: 7.4e-06/7.4e-05 | top1: 0.141 | top2: 0.223 | top3: 0.245 | ext_row: 0.925 | ext_col: 0.958 [Mejor Val]
+Época [036/100] (39.8s) | Train: 3.0262 | Val: 3.8635 | LR: 7.3e-06/7.3e-05 | top1: 0.140 | top2: 0.222 | top3: 0.246 | ext_row: 0.926 | ext_col: 0.958 [Mejor Val]
+Época [037/100] (39.7s) | Train: 2.9855 | Val: 3.8896 | LR: 7.1e-06/7.1e-05 | top1: 0.140 | top2: 0.223 | top3: 0.246 | ext_row: 0.926 | ext_col: 0.958
+Época [038/100] (39.7s) | Train: 2.9305 | Val: 3.8394 | LR: 7.0e-06/7.0e-05 | top1: 0.145 | top2: 0.224 | top3: 0.247 | ext_row: 0.926 | ext_col: 0.959 [Mejor Val]
+Época [039/100] (39.7s) | Train: 2.9036 | Val: 3.8378 | LR: 6.8e-06/6.8e-05 | top1: 0.144 | top2: 0.225 | top3: 0.246 | ext_row: 0.927 | ext_col: 0.959 [Mejor Val]
+Época [040/100] (39.7s) | Train: 2.8993 | Val: 3.8208 | LR: 6.7e-06/6.7e-05 | top1: 0.145 | top2: 0.225 | top3: 0.247 | ext_row: 0.925 | ext_col: 0.958 [Mejor Val]
+Época [041/100] (39.7s) | Train: 2.9248 | Val: 3.8187 | LR: 6.5e-06/6.5e-05 | top1: 0.139 | top2: 0.224 | top3: 0.247 | ext_row: 0.923 | ext_col: 0.959 [Mejor Val]
+Época [042/100] (39.7s) | Train: 2.9023 | Val: 3.8180 | LR: 6.4e-06/6.4e-05 | top1: 0.143 | top2: 0.225 | top3: 0.247 | ext_row: 0.923 | ext_col: 0.956 [Mejor Val]
+Época [043/100] (39.7s) | Train: 2.8223 | Val: 3.7790 | LR: 6.2e-06/6.2e-05 | top1: 0.147 | top2: 0.226 | top3: 0.247 | ext_row: 0.924 | ext_col: 0.958 [Mejor Val]
+Época [044/100] (39.7s) | Train: 2.8174 | Val: 3.7943 | LR: 6.1e-06/6.1e-05 | top1: 0.144 | top2: 0.226 | top3: 0.248 | ext_row: 0.925 | ext_col: 0.959
+Época [045/100] (39.5s) | Train: 2.8229 | Val: 3.7910 | LR: 5.9e-06/5.9e-05 | top1: 0.144 | top2: 0.226 | top3: 0.248 | ext_row: 0.926 | ext_col: 0.960
+Época [046/100] (39.5s) | Train: 2.7837 | Val: 3.7519 | LR: 5.8e-06/5.8e-05 | top1: 0.142 | top2: 0.227 | top3: 0.248 | ext_row: 0.926 | ext_col: 0.960 [Mejor Val]
+Época [047/100] (39.5s) | Train: 2.7851 | Val: 3.7599 | LR: 5.6e-06/5.6e-05 | top1: 0.145 | top2: 0.228 | top3: 0.248 | ext_row: 0.930 | ext_col: 0.960
+Época [048/100] (39.5s) | Train: 2.7646 | Val: 3.7555 | LR: 5.5e-06/5.5e-05 | top1: 0.147 | top2: 0.229 | top3: 0.249 | ext_row: 0.926 | ext_col: 0.959
+Época [049/100] (39.6s) | Train: 2.6565 | Val: 3.7364 | LR: 5.3e-06/5.3e-05 | top1: 0.147 | top2: 0.229 | top3: 0.250 | ext_row: 0.927 | ext_col: 0.959 [Mejor Val]
+Época [050/100] (39.5s) | Train: 2.6771 | Val: 3.6850 | LR: 5.1e-06/5.1e-05 | top1: 0.151 | top2: 0.229 | top3: 0.250 | ext_row: 0.926 | ext_col: 0.959 [Mejor Val]
+Época [051/100] (39.5s) | Train: 2.7553 | Val: 3.7101 | LR: 5.0e-06/5.0e-05 | top1: 0.149 | top2: 0.229 | top3: 0.250 | ext_row: 0.925 | ext_col: 0.959
+Época [052/100] (39.6s) | Train: 2.6766 | Val: 3.6961 | LR: 4.8e-06/4.8e-05 | top1: 0.153 | top2: 0.230 | top3: 0.250 | ext_row: 0.927 | ext_col: 0.960
+Época [053/100] (39.5s) | Train: 2.6549 | Val: 3.7070 | LR: 4.7e-06/4.7e-05 | top1: 0.149 | top2: 0.229 | top3: 0.250 | ext_row: 0.927 | ext_col: 0.960
+Época [054/100] (39.5s) | Train: 2.6589 | Val: 3.6617 | LR: 4.5e-06/4.5e-05 | top1: 0.153 | top2: 0.230 | top3: 0.250 | ext_row: 0.927 | ext_col: 0.960 [Mejor Val]
+Época [055/100] (39.5s) | Train: 2.6240 | Val: 3.6438 | LR: 4.4e-06/4.4e-05 | top1: 0.153 | top2: 0.231 | top3: 0.250 | ext_row: 0.927 | ext_col: 0.959 [Mejor Val]
+Época [056/100] (39.5s) | Train: 2.6399 | Val: 3.6368 | LR: 4.2e-06/4.2e-05 | top1: 0.153 | top2: 0.231 | top3: 0.250 | ext_row: 0.928 | ext_col: 0.960 [Mejor Val]
+Época [057/100] (39.5s) | Train: 2.5944 | Val: 3.6464 | LR: 4.1e-06/4.1e-05 | top1: 0.154 | top2: 0.231 | top3: 0.251 | ext_row: 0.927 | ext_col: 0.960
+Época [058/100] (39.6s) | Train: 2.5713 | Val: 3.6452 | LR: 3.9e-06/3.9e-05 | top1: 0.151 | top2: 0.231 | top3: 0.252 | ext_row: 0.927 | ext_col: 0.960
+Época [059/100] (39.5s) | Train: 2.5780 | Val: 3.6705 | LR: 3.7e-06/3.7e-05 | top1: 0.151 | top2: 0.232 | top3: 0.251 | ext_row: 0.928 | ext_col: 0.960
+Época [060/100] (39.5s) | Train: 2.5342 | Val: 3.6684 | LR: 3.6e-06/3.6e-05 | top1: 0.151 | top2: 0.232 | top3: 0.251 | ext_row: 0.927 | ext_col: 0.960
+Época [061/100] (39.6s) | Train: 2.4923 | Val: 3.6677 | LR: 3.4e-06/3.4e-05 | top1: 0.153 | top2: 0.232 | top3: 0.251 | ext_row: 0.929 | ext_col: 0.960
+Época [062/100] (39.6s) | Train: 2.4872 | Val: 3.6535 | LR: 3.3e-06/3.3e-05 | top1: 0.153 | top2: 0.233 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.960
+Época [063/100] (39.5s) | Train: 2.4907 | Val: 3.6281 | LR: 3.2e-06/3.2e-05 | top1: 0.155 | top2: 0.232 | top3: 0.251 | ext_row: 0.928 | ext_col: 0.960 [Mejor Val]
+Época [064/100] (39.5s) | Train: 2.5077 | Val: 3.6225 | LR: 3.0e-06/3.0e-05 | top1: 0.155 | top2: 0.232 | top3: 0.251 | ext_row: 0.929 | ext_col: 0.960 [Mejor Val]
+Época [065/100] (39.5s) | Train: 2.5048 | Val: 3.6471 | LR: 2.9e-06/2.9e-05 | top1: 0.155 | top2: 0.231 | top3: 0.251 | ext_row: 0.929 | ext_col: 0.960
+Época [066/100] (39.5s) | Train: 2.4824 | Val: 3.6130 | LR: 2.7e-06/2.7e-05 | top1: 0.154 | top2: 0.232 | top3: 0.251 | ext_row: 0.929 | ext_col: 0.959 [Mejor Val]
+Época [067/100] (39.5s) | Train: 2.4612 | Val: 3.5985 | LR: 2.6e-06/2.6e-05 | top1: 0.155 | top2: 0.233 | top3: 0.252 | ext_row: 0.930 | ext_col: 0.960 [Mejor Val]
+Época [068/100] (39.5s) | Train: 2.4261 | Val: 3.5817 | LR: 2.5e-06/2.5e-05 | top1: 0.156 | top2: 0.233 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.960 [Mejor Val]
+Época [069/100] (39.5s) | Train: 2.4467 | Val: 3.6214 | LR: 2.3e-06/2.3e-05 | top1: 0.156 | top2: 0.232 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.960
+Época [070/100] (39.5s) | Train: 2.4244 | Val: 3.5879 | LR: 2.2e-06/2.2e-05 | top1: 0.158 | top2: 0.233 | top3: 0.252 | ext_row: 0.927 | ext_col: 0.960
+Época [071/100] (39.4s) | Train: 2.4610 | Val: 3.5861 | LR: 2.1e-06/2.1e-05 | top1: 0.155 | top2: 0.233 | top3: 0.252 | ext_row: 0.927 | ext_col: 0.961
+Época [072/100] (39.4s) | Train: 2.4488 | Val: 3.6143 | LR: 1.9e-06/1.9e-05 | top1: 0.159 | top2: 0.233 | top3: 0.252 | ext_row: 0.929 | ext_col: 0.961
+Época [073/100] (39.4s) | Train: 2.3735 | Val: 3.6237 | LR: 1.8e-06/1.8e-05 | top1: 0.157 | top2: 0.233 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.960
+Época [074/100] (39.4s) | Train: 2.3560 | Val: 3.6198 | LR: 1.7e-06/1.7e-05 | top1: 0.157 | top2: 0.233 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.961
+Época [075/100] (39.4s) | Train: 2.3891 | Val: 3.6115 | LR: 1.6e-06/1.6e-05 | top1: 0.158 | top2: 0.233 | top3: 0.252 | ext_row: 0.929 | ext_col: 0.961
+Época [076/100] (39.5s) | Train: 2.3501 | Val: 3.6006 | LR: 1.5e-06/1.5e-05 | top1: 0.158 | top2: 0.233 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.960
+Época [077/100] (39.5s) | Train: 2.4004 | Val: 3.6196 | LR: 1.4e-06/1.4e-05 | top1: 0.158 | top2: 0.233 | top3: 0.252 | ext_row: 0.929 | ext_col: 0.960
+Época [078/100] (39.5s) | Train: 2.4269 | Val: 3.5920 | LR: 1.3e-06/1.3e-05 | top1: 0.158 | top2: 0.234 | top3: 0.252 | ext_row: 0.928 | ext_col: 0.960
+Época [079/100] (39.4s) | Train: 2.3525 | Val: 3.6280 | LR: 1.2e-06/1.2e-05 | top1: 0.161 | top2: 0.234 | top3: 0.252 | ext_row: 0.929 | ext_col: 0.960
+Época [080/100] (39.6s) | Train: 2.3502 | Val: 3.6203 | LR: 1.1e-06/1.1e-05 | top1: 0.159 | top2: 0.234 | top3: 0.252 | ext_row: 0.929 | ext_col: 0.961
+Época [081/100] (39.7s) | Train: 2.3914 | Val: 3.5988 | LR: 9.8e-07/9.8e-06 | top1: 0.159 | top2: 0.234 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [082/100] (39.7s) | Train: 2.3682 | Val: 3.6101 | LR: 8.9e-07/8.9e-06 | top1: 0.160 | top2: 0.234 | top3: 0.253 | ext_row: 0.928 | ext_col: 0.960
+Época [083/100] (39.7s) | Train: 2.3756 | Val: 3.5904 | LR: 8.1e-07/8.1e-06 | top1: 0.160 | top2: 0.234 | top3: 0.253 | ext_row: 0.928 | ext_col: 0.961
+Época [084/100] (39.7s) | Train: 2.3293 | Val: 3.5882 | LR: 7.3e-07/7.3e-06 | top1: 0.160 | top2: 0.234 | top3: 0.253 | ext_row: 0.928 | ext_col: 0.960
+Época [085/100] (39.7s) | Train: 2.3388 | Val: 3.5751 | LR: 6.5e-07/6.5e-06 | top1: 0.160 | top2: 0.235 | top3: 0.253 | ext_row: 0.928 | ext_col: 0.960 [Mejor Val]
+Época [086/100] (39.6s) | Train: 2.2721 | Val: 3.5942 | LR: 5.8e-07/5.8e-06 | top1: 0.160 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [087/100] (39.7s) | Train: 2.3351 | Val: 3.5791 | LR: 5.2e-07/5.2e-06 | top1: 0.161 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [088/100] (39.7s) | Train: 2.3471 | Val: 3.5814 | LR: 4.6e-07/4.6e-06 | top1: 0.161 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.961
+Época [089/100] (39.7s) | Train: 2.3193 | Val: 3.5914 | LR: 4.0e-07/4.0e-06 | top1: 0.161 | top2: 0.235 | top3: 0.253 | ext_row: 0.928 | ext_col: 0.961
+Época [090/100] (39.7s) | Train: 2.3055 | Val: 3.5948 | LR: 3.5e-07/3.5e-06 | top1: 0.161 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.961
+Época [091/100] (39.7s) | Train: 2.3073 | Val: 3.5752 | LR: 3.0e-07/3.0e-06 | top1: 0.161 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [092/100] (39.7s) | Train: 2.3101 | Val: 3.5731 | LR: 2.6e-07/2.6e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.930 | ext_col: 0.961 [Mejor Val]
+Época [093/100] (39.7s) | Train: 2.2900 | Val: 3.5862 | LR: 2.2e-07/2.2e-06 | top1: 0.161 | top2: 0.234 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.961
+Época [094/100] (39.7s) | Train: 2.3254 | Val: 3.5845 | LR: 1.9e-07/1.9e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [095/100] (39.7s) | Train: 2.3124 | Val: 3.5884 | LR: 1.6e-07/1.6e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [096/100] (39.7s) | Train: 2.2880 | Val: 3.5757 | LR: 1.4e-07/1.4e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.961
+Época [097/100] (39.7s) | Train: 2.3310 | Val: 3.5793 | LR: 1.2e-07/1.2e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.928 | ext_col: 0.961
+Época [098/100] (39.7s) | Train: 2.3544 | Val: 3.5832 | LR: 1.1e-07/1.1e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.960
+Época [099/100] (39.7s) | Train: 2.3248 | Val: 3.5821 | LR: 1.0e-07/1.0e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.961
+Época [100/100] (39.7s) | Train: 2.3249 | Val: 3.5784 | LR: 1.0e-07/1.0e-06 | top1: 0.162 | top2: 0.235 | top3: 0.253 | ext_row: 0.929 | ext_col: 0.961
+
+Finalizado. Mejor modelo (época 92, Val Loss=3.5731): /home/mariofb/tfg_carla/saved_models/ufld_v2_carla_roi30_imagenet.pth
+Curva de loss: /home/mariofb/tfg_carla/plots/ufld_v2_loss_curve.pdf
+Log CSV: /home/mariofb/tfg_carla/plots/ufld_v2_training_log.csv

@@ -61,7 +61,7 @@ def predecir_unet_roi30(modelo, img_rgb, device):
     return mascara_completa
 
 
-def inicializar_ufld_v2(device, nombre_archivo='ufld_v2_carla_roi30.pth'):
+def inicializar_ufld_v2(device, nombre_archivo='ufld_v2_carla_roi30_imagenet.pth'):
     archivo_pesos = os.path.join(DIR_RAIZ, 'saved_models', nombre_archivo)
     modelo = parsingNet(
         pretrained=False,
@@ -229,7 +229,7 @@ def main():
     )
     unet_smp.eval()
 
-    ufld_v2 = inicializar_ufld_v2(device, 'ufld_v2_carla_roi30.pth')
+    ufld_v2 = inicializar_ufld_v2(device, 'ufld_v2_carla_roi30_imagenet.pth')
 
     acumulado = {
         'U-Net (Casera)': [],
